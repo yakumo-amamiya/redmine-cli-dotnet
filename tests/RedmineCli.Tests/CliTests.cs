@@ -55,7 +55,8 @@ public sealed class RedmineFixture : IAsyncLifetime
         m.Routes.Clear();
         m.ClearRequests();
         m.Route("GET /projects/demo.json", """{ "project": { "id": 1, "name": "Demo", "identifier": "demo" } }""");
-        m.Route("GET /users/current.json", """{ "user": { "id": 7, "login": "tester", "firstname": "Test", "lastname": "User" } }""");
+        // The real Redmine puts the caller's own API key in this answer.
+        m.Route("GET /users/current.json", """{ "user": { "id": 7, "login": "tester", "firstname": "Test", "lastname": "User", "api_key": "test-key" } }""");
         m.Route("GET /issues/1.json", _ => new MockResponse(Json: new JsonObject { ["issue"] = Issue() }));
         m.Route("GET /issues/99.json", _ => new MockResponse(Json: new JsonObject { ["issue"] = IssueOutside() }));
         m.Route("PUT /issues/1.json", _ => new MockResponse(204));
@@ -220,6 +221,32 @@ public sealed class CliTests : IClassFixture<RedmineFixture>
         Assert.Equal("demo", r.Json["target"]!["project"]!["identifier"]!.GetValue<string>());
         Assert.Equal("test-key", Mock.Hit("GET", "/users/current.json")[0].Headers["x-redmine-api-key"]);
         Assert.DoesNotContain("test-key", r.Stdout + r.Stderr);
+        Assert.False(r.Json["user"]!.AsObject().ContainsKey("api_key"), r.ToString());
+    }
+
+    [Theory]
+    [InlineData("me")]
+    [InlineData("me", "--json", "--verbose")]
+    [InlineData("doctor")]
+    [InlineData("doctor", "--json")]
+    [InlineData("api", "GET", "/users/current.json")]
+    public async Task The_API_key_in_the_servers_answer_is_never_printed(params string[] args)
+    {
+        var r = await Run(args);
+        Assert.True(r.Code == 0, r.ToString());
+        Assert.NotEmpty(Mock.Hit("GET", "/users/current.json"));
+        Assert.Contains("tester", r.Stdout);
+        Assert.DoesNotContain("test-key", r.Stdout + r.Stderr);
+    }
+
+    [Fact]
+    public async Task Api_drops_api_key_at_any_depth_and_keeps_the_rest_of_the_answer()
+    {
+        // An administrator sees other users' keys too.
+        Mock.Route("GET /users.json", """{ "users": [ { "id": 5, "api_key": "other-key", "mail": "a@example.com" }, { "id": 6, "note": "api_key" } ], "total_count": 2 }""");
+        var r = await Run("api", "GET", "/users.json");
+        Assert.True(r.Code == 0, r.ToString());
+        AssertJson("""{ "users": [ { "id": 5, "mail": "a@example.com" }, { "id": 6, "note": "api_key" } ], "total_count": 2 }""", r.Json);
     }
 
     [Fact]

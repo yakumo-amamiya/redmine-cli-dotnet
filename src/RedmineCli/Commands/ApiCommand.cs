@@ -22,7 +22,7 @@ internal static class ApiCommand
             method, path, data, dataFile, unsafeOption,
         }.WithNotes("""
             path は .redmine.json の url からの相対パス。先頭の / と .json 拡張子を含める。クエリ文字列も付けられる。
-            結果は常に JSON で stdout に出す (--json 不要)。
+            結果は常に JSON で stdout に出す (--json 不要)。応答に入っている API キー (api_key) は取り除いて出す。
 
             安全装置:
               GET は自由。POST / PUT / PATCH / DELETE は --unsafe が無ければ終了コード 4 で拒否する。

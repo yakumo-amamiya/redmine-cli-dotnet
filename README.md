@@ -263,7 +263,7 @@ redmine api GET "/issues.json?assigned_to_id=me&limit=5"
 | 送信前の確認 | 宛先と内容を stderr に表示。`--yes` / 対話 y/N / `--dry-run` のいずれかを必ず通る |
 | 非対話の扱い | stdin が端末でなく `--yes` も無ければ送信せず終了コード 4 |
 | 生 API | `api` の GET 以外は `--unsafe` が必須。プロジェクトの検証はできないと明示している |
-| トークン | プロジェクト専用の環境変数 `REDMINE_API_KEY_<識別子>` からのみ。汎用名は読まない。ログ・エラー・`--verbose` にも出さない。リダイレクトで別のホストに飛ばされたら、そこへは送らない |
+| トークン | プロジェクト専用の環境変数 `REDMINE_API_KEY_<識別子>` からのみ。汎用名は読まない。ログ・エラー・`--verbose` にも出さない。Redmine が応答に入れてくる `api_key` (`/users/current.json` など) も、受け取った時点で取り除く。リダイレクトで別のホストに飛ばされたら、そこへは送らない |
 
 CLI 側でできるのはここまでで、`.redmine.json` と環境変数の両方を書き換えられれば迂回できる。
 より強くしたい場合は、対象プロジェクトにしかメンバーシップを持たない専用 Redmine ユーザーの API キーを使う (サーバー側で制限)。
@@ -298,6 +298,7 @@ CLI 側でできるのはここまでで、`.redmine.json` と環境変数の両
 | 社内 CA | `NODE_EXTRA_CA_CERTS` | Windows の証明書ストア。ストアに無い CA は `REDMINE_EXTRA_CA_CERTS` (`NODE_EXTRA_CA_CERTS` も読む) |
 | プロキシ | 環境変数 (`HTTPS_PROXY`、無ければ `HTTP_PROXY`、`NO_PROXY`) だけ。NTLM / Kerberos は px や cntlm が必要 | 環境変数は同じ規則。どれも無ければ Windows の設定を使う。NTLM / Kerberos はサインイン中のユーザーで応答 |
 | リダイレクト | 飛ばされた先にも API キーのヘッダーが付く | 別のホストに飛ばされたらキーを送らない |
+| 応答の `api_key` | `me --json` と `api GET /users/current.json` にそのまま出る | 取り除いて出す (どのコマンドでも) |
 | doctor | | 「経路」(直接かどのプロキシか) の行がある。証明書の内容は PFX でも出す |
 | 引数 | `--limit abc` などは既定値として扱う | 数でない値は引数誤り (終了コード 2) |
 | `api GET` のボディ | 送ろうとして失敗する | 引数誤りとして止める |

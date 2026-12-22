@@ -8,7 +8,8 @@ namespace RedmineCli;
 
 /// <summary>
 /// JSON helpers. Redmine's answers are kept as <see cref="JsonNode"/> and printed as they came (the --json output is
-/// "Redmine's response as is"), so nothing here goes through reflection-based serialization (the exe is Native AOT).
+/// "Redmine's response as is", but for the API keys <see cref="RedmineClient"/> drops), so nothing here goes through
+/// reflection-based serialization (the exe is Native AOT).
 /// </summary>
 internal static class Json
 {
@@ -45,6 +46,28 @@ internal static class Json
 
     /// <summary>The member of an object, or null when the node is not an object or has no such member.</summary>
     public static JsonNode? Get(this JsonNode? node, string key) => node is JsonObject obj && obj.TryGetPropertyValue(key, out var value) ? value : null;
+
+    /// <summary>Removes every member with this name, at any depth. Returns the same node.</summary>
+    public static JsonNode? DropMembers(this JsonNode? node, string name)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                obj.Remove(name);
+                foreach (var (_, value) in obj)
+                {
+                    value.DropMembers(name);
+                }
+                break;
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    item.DropMembers(name);
+                }
+                break;
+        }
+        return node;
+    }
 
     /// <summary>The value when it is a JSON string, else null.</summary>
     public static string? Str(this JsonNode? node) =>

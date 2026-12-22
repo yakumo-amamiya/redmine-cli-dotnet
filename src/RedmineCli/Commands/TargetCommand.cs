@@ -91,6 +91,7 @@ internal static class TargetCommand
             出力 (--json):
               { "user": { "id", "login", "firstname", "lastname", "mail", ... },
                 "target": { "url", "project": { "id", "name", "identifier" } } }
+              サーバーの応答に入っている API キー (api_key) は取り除いて出す。
 
             例:
               redmine me

@@ -152,7 +152,11 @@ internal sealed partial class RedmineClient : IDisposable
 
     public Task<JsonNode?> PutAsync(string apiPath, JsonNode json, Query? query = null) => RequestAsync("PUT", apiPath, query, json);
 
-    /// <summary>Sends JSON and reads JSON. Null for 204 or an empty body. A status outside 2xx is an <see cref="HttpStatusException"/>.</summary>
+    /// <summary>
+    /// Sends JSON and reads JSON. Null for 204 or an empty body. A status outside 2xx is an <see cref="HttpStatusException"/>.
+    /// The api_key members are dropped here, so no command can print one: Redmine puts the caller's own key in
+    /// /users/current.json and /my/account.json, and shows administrators every user's key.
+    /// </summary>
     public async Task<JsonNode?> RequestAsync(string method, string apiPath, Query? query = null, JsonNode? json = null)
     {
         var url = BuildUrl(apiPath, query);
@@ -184,7 +188,7 @@ internal sealed partial class RedmineClient : IDisposable
             }
             try
             {
-                return Json.Parse(text);
+                return Json.Parse(text).DropMembers("api_key");
             }
             catch (JsonException)
             {
